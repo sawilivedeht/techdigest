@@ -1,0 +1,25 @@
+.env
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+data/
+raw_response.txt
+raw_noformat.txt
+requirements.txt
+.vscode/
+.idea/
+*.egg-info/
+.venv.pip-*/
+
+# Só na máquina (nunca versionar): a lista de feeds de quem roda, os testes e as ferramentas de teste locais
+# e os registros internos das sessões (ficam fora do repositório; docs e CLAUDE.md são links para eles)
+config/feeds.txt
+config/feeds_candidatos.txt
+/tests
+/scripts
+/docs
+/CLAUDE.md
+CLAUDE.local.md
+.claude/
+.alethe/

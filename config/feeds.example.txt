@@ -1,0 +1,78 @@
+# Feeds do TechDigest: exemplo. Copie para config/feeds.txt e ajuste à sua escolha:
+#   cp config/feeds.example.txt config/feeds.txt
+# O config/feeds.txt fica só na sua máquina (está no .gitignore). Sem ele, a coleta para com erro, a não ser que o
+# RSS_FEEDS esteja definido no ambiente ou no .env.
+#
+# A ordem importa (intercalação do boletim duplo). Duas formas de linha:
+#   - só a URL (sem pasta, região, nome nem idioma);
+#   - pasta | região | nome | idioma | url   (5 colunas separadas por " | "; as quatro primeiras podem ficar vazias).
+# pasta: tecnologia-nacional, tecnologia-mundial, tecnologia-chinesa, politica-nacional, politica-regional,
+#        politica-mundial, politica-chinesa, esports ou auto (feed misto).
+# região: a sigla da UF em maiúsculas, nos feeds regionais (ex.: SP), vazia nos outros.
+# nome: o nome com que o episódio cita o veículo, em letras latinas; vazio no Google Notícias, onde manda o <source> de cada item.
+# idioma: o idioma esperado do texto (pt-BR, pt-PT...). Linha inválida (colunas, pasta, UF, URL) é erro, não é ignorada.
+politica-nacional |  |  | pt-BR | https://news.google.com/rss/search?q=politica+brasiLeira+when:2d&hl=pt-BR&gl=BR&ceid=BR:pt-419
+auto |  |  | pt-BR | https://news.google.com/rss/search?q=brasil+when:2d&hl=pt-BR&gl=BR&ceid=BR:pt-419
+tecnologia-nacional |  | Tecnologia e Classe | pt-BR | https://www.tecnologiaeclasse.com.br/feed
+tecnologia-nacional |  | Diolinux | pt-BR | https://diolinux.com.br/feed
+tecnologia-nacional |  | Canaltech | pt-BR | https://canaltech.com.br/rss/
+tecnologia-nacional |  | Tecnoblog | pt-BR | https://tecnoblog.net/feed/
+tecnologia-nacional |  | Hardware.com.br | pt-BR | https://www.hardware.com.br/feed/
+politica-nacional |  |  | pt-BR | https://news.google.com/rss/search?q=pol%C3%ADtica+when:2d&hl=pt-BR&gl=BR&ceid=BR:pt-419
+tecnologia-nacional |  |  | pt-BR | https://news.google.com/rss/search?q=intelig%C3%AAncia+artificial+when:2d&hl=pt-BR&gl=BR&ceid=BR:pt-419
+# Política e tecnologia alternadas, o Brasil antes de Portugal e Macau
+politica-nacional |  | Agência Pública | pt-BR | https://apublica.org/feed/
+tecnologia-nacional |  | Revista Pesquisa FAPESP | pt-BR | https://revistapesquisa.fapesp.br/feed/
+politica-nacional |  | Nexo Jornal | pt-BR | https://www.nexojornal.com.br/rss.xml
+tecnologia-nacional |  | Meio Bit | pt-BR | https://meiobit.com/feed/
+politica-nacional |  | Aos Fatos | pt-BR | https://www.aosfatos.org/noticias/feed/
+tecnologia-nacional |  | TELETIME | pt-BR | https://teletime.com.br/feed/
+tecnologia-nacional |  | TeleSíntese | pt-BR | https://www.telesintese.com.br/feed/
+tecnologia-nacional |  | Inovação Tecnológica | pt-BR | https://www.inovacaotecnologica.com.br/boletim/rss.xml
+politica-mundial |  | RTP Notícias | pt-PT | https://www.rtp.pt/noticias/rss/politica
+tecnologia-nacional |  | MacMagazine | pt-BR | https://macmagazine.com.br/feed/
+politica-mundial |  | ECO | pt-PT | https://eco.sapo.pt/feed/
+tecnologia-nacional |  | Olhar Digital | pt-BR | https://olhardigital.com.br/feed/
+politica-mundial |  | Jornal de Negócios | pt-PT | https://www.jornaldenegocios.pt/rss
+tecnologia-mundial |  | Pplware | pt-PT | https://pplware.sapo.pt/feed/
+politica-chinesa |  | Ponto Final | pt-PT | https://pontofinal-macau.com/feed/
+# Mais tecnologia e política nacional, Portugal, Macau, esports e mundo
+tecnologia-nacional |  | Convergência Digital | pt-BR | https://convergenciadigital.com.br/feed/
+tecnologia-nacional |  | Startups.com.br | pt-BR | https://startups.com.br/feed/
+politica-nacional |  | Agência Câmara | pt-BR | https://www.camara.leg.br/noticias/rss/ultimas-noticias
+tecnologia-mundial |  | SAPO Tek | pt-PT | https://tek.sapo.pt/rss
+tecnologia-mundial |  | 4gnews | pt-PT | https://4gnews.pt/feed/
+politica-chinesa |  | Hoje Macau | pt-PT | https://hojemacau.com.mo/feed/
+esports |  | Mais Esports | pt-BR | https://www.maisesports.com.br/feed
+esports |  | VZone | pt-BR | https://vzone.gg/feed/
+politica-mundial |  | ONU News | pt-BR | https://news.un.org/feed/subscribe/pt/news/all/rss.xml
+# Feeds auto: a classificação de cada notícia decide a pasta (o G1 de cada UF entra assim)
+auto |  | BBC News Brasil | pt-BR | https://feeds.bbci.co.uk/portuguese/rss.xml
+auto |  | DW Brasil | pt-BR | https://rss.dw.com/rdf/rss-br-all
+auto | AC | g1 | pt-BR | https://g1.globo.com/rss/g1/ac/
+auto | AL | g1 | pt-BR | https://g1.globo.com/rss/g1/al/
+auto | AP | g1 | pt-BR | https://g1.globo.com/rss/g1/ap/
+auto | AM | g1 | pt-BR | https://g1.globo.com/rss/g1/am/
+auto | BA | g1 | pt-BR | https://g1.globo.com/rss/g1/ba/
+auto | CE | g1 | pt-BR | https://g1.globo.com/rss/g1/ce/
+auto | DF | g1 | pt-BR | https://g1.globo.com/rss/g1/df/
+auto | ES | g1 | pt-BR | https://g1.globo.com/rss/g1/es/
+auto | GO | g1 | pt-BR | https://g1.globo.com/rss/g1/go/
+auto | MA | g1 | pt-BR | https://g1.globo.com/rss/g1/ma/
+auto | MT | g1 | pt-BR | https://g1.globo.com/rss/g1/mt/
+auto | MS | g1 | pt-BR | https://g1.globo.com/rss/g1/ms/
+auto | MG | g1 | pt-BR | https://g1.globo.com/rss/g1/mg/
+auto | PA | g1 | pt-BR | https://g1.globo.com/rss/g1/pa/
+auto | PB | g1 | pt-BR | https://g1.globo.com/rss/g1/pb/
+auto | PR | g1 | pt-BR | https://g1.globo.com/rss/g1/pr/
+auto | PI | g1 | pt-BR | https://g1.globo.com/rss/g1/pi/
+auto | RJ | g1 | pt-BR | https://g1.globo.com/rss/g1/rj/
+auto | RN | g1 | pt-BR | https://g1.globo.com/rss/g1/rn/
+auto | RS | g1 | pt-BR | https://g1.globo.com/rss/g1/rs/
+auto | RO | g1 | pt-BR | https://g1.globo.com/rss/g1/ro/
+auto | RR | g1 | pt-BR | https://g1.globo.com/rss/g1/rr/
+auto | SP | g1 | pt-BR | https://g1.globo.com/rss/g1/sp/
+auto | SE | g1 | pt-BR | https://g1.globo.com/rss/g1/se/
+auto | TO | g1 | pt-BR | https://g1.globo.com/rss/g1/to/
+# politica-regional: os feeds da sua região, com a UF na segunda coluna. Exemplo (troque pelo veículo e a URL reais):
+# politica-regional | SP | Jornal da Cidade | pt-BR | https://jornal-da-cidade.example/feed/

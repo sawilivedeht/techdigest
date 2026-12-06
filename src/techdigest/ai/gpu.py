@@ -61,6 +61,24 @@ def placas_do_ollama(log: str) -> tuple[list[dict[str, str]], datetime | None]:
     return placas, subiu
 
 
+def _pids_do_servidor_local() -> list[str]:
+    """Os PIDs dos processos `ollama serve` que estão rodando nesta máquina."""
+    try:
+        entradas = os.listdir("/proc")
+    except OSError:
+        return []
+    pids = []
+    for pid in filter(str.isdigit, entradas):
+        try:
+            with open(f"/proc/{pid}/cmdline", "rb") as arquivo:
+                partes = arquivo.read().split(b"\0")
+        except OSError:
+            continue
+        if os.path.basename(partes[0]) == b"ollama" and b"serve" in partes[1:]:
+            pids.append(pid)
+    return pids
+
+
 def inicio_do_servidor_local() -> float | None:
     """Quando o `ollama serve` que está rodando nesta máquina subiu, em segundos desde a época; None se não há."""
     try:
@@ -69,17 +87,31 @@ def inicio_do_servidor_local() -> float | None:
     except (OSError, StopIteration, ValueError):
         return None
     inicios = []
-    for pid in filter(str.isdigit, os.listdir("/proc")):
+    for pid in _pids_do_servidor_local():
         try:
-            with open(f"/proc/{pid}/cmdline", "rb") as arquivo:
-                partes = arquivo.read().split(b"\0")
             with open(f"/proc/{pid}/stat") as arquivo:
                 campos = arquivo.read().rsplit(")", 1)[1].split()
         except OSError:
             continue
-        if os.path.basename(partes[0]) == b"ollama" and b"serve" in partes[1:]:
-            inicios.append(boot + int(campos[19]) / os.sysconf("SC_CLK_TCK"))   # starttime, o 22º campo do stat
+        inicios.append(boot + int(campos[19]) / os.sysconf("SC_CLK_TCK"))   # starttime, o 22º campo do stat
     return max(inicios, default=None)
+
+
+def servidor_grava_no_log(log: str | Path) -> bool:
+    """Se algum `ollama serve` local tem este arquivo de log aberto como stdout ou stderr.
+
+    Quando o relógio da máquina é acertado pelo NTP depois que o servidor subiu, o horário gravado
+    no texto do log fica para trás do `btime` recalculado em `/proc/stat`, mas os descritores do
+    processo em `/proc/<pid>/fd` continuam apontando para o mesmo arquivo (dispositivo e inode).
+    """
+    for pid in _pids_do_servidor_local():
+        for fd in (1, 2):
+            try:
+                if os.path.samefile(f"/proc/{pid}/fd/{fd}", log):
+                    return True
+            except OSError:
+                continue
+    return False
 
 
 def gpu_do_ollama(log: str, inicio_do_servidor: float | None = None) -> str:
@@ -120,7 +152,8 @@ def conferir_antes_de_carregar(log: str | Path) -> list[str]:
         texto = Path(log).read_text(encoding="utf-8", errors="replace")
     except OSError as e:
         raise SemGPU(f"não deu para ler o log do ollama serve ({log}: {e.strerror})") from None
-    return [f"driver da NVIDIA: {driver_da_nvidia()}", f"Ollama: {gpu_do_ollama(texto, inicio)}"]
+    inicio_da_conferencia = None if servidor_grava_no_log(log) else inicio
+    return [f"driver da NVIDIA: {driver_da_nvidia()}", f"Ollama: {gpu_do_ollama(texto, inicio_da_conferencia)}"]
 
 
 def descarregar(cliente, modelo: str) -> None:

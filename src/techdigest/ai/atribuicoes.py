@@ -21,6 +21,34 @@ GRUPOS = {
     "organizações": "organizac", "levantamentos": "levantamento", "relatórios": "relatorio",
     "projeções": "projec", "estimativas": "estimativa",
 }
+# Termos equivalentes em outros idiomas (en, es, fr, zh) para quando a pauta traz textos estrangeiros e o episódio
+# traduz a atribuição para português do Brasil. Relaxa a verificação sem nunca reprovar o que já passava em português.
+# Termos em alfabeto latino são casados como palavras inteiras (com \b nas duas pontas) para evitar falsos positivos em
+# pt-BR (ex.: "reportagem", "investigado", "studio", "official blog").
+RADICAIS_ESTRANGEIROS: dict[str, tuple[str, ...]] = {
+    "analis": ("analyst", "analysts", "analysis", "analyses", "analyste", "analystes", "analyse", "分析"),
+    "estud": ("study", "studies", "scholar", "scholars", "etude", "etudes", "研究", "学者"),
+    "pesquisa": ("research", "researcher", "researchers", "investigador", "investigadores", "investigadora",
+                 "investigadoras", "investigacion", "chercheur", "chercheurs", "chercheuse", "chercheuses",
+                 "recherche", "研究", "调研"),
+    "especialista": ("expert", "experts", "specialist", "specialists", "specialiste", "specialistes", "专家"),
+    "economista": ("economist", "economists", "economiste", "economistes", "经济学家", "经济学者"),
+    "jurista": ("jurist", "jurists", "juriste", "juristes", "legal scholar", "legal scholars",
+                "law professor", "law professors", "法学家", "法律专家"),
+    "cientista": ("scientist", "scientists", "scientifique", "scientifiques", "科学家"),
+    "observador": ("observer", "observers", "observateur", "observateurs", "观察"),
+    "critic": ("critic", "critics", "critique", "critiques", "批评"),
+    "autoridade": ("authority", "authorities", "officials", "autoridad", "autoridades", "autorite", "autorites",
+                   "当局", "官方", "监管"),
+    "entidade": ("entity", "entities", "entidad", "entidades", "entite", "entites", "机构"),
+    "organizac": ("organization", "organizations", "organisation", "organisations", "organizacion", "organizaciones",
+                  "组织", "机构"),
+    "levantamento": ("survey", "surveys", "poll", "polls", "encuesta", "encuestas", "sondage", "sondages", "调查", "调研"),
+    "relatorio": ("report", "reports", "informes", "rapport", "rapports", "报告"),
+    "projec": ("forecast", "forecasts", "projection", "projections", "proyeccion", "proyecciones",
+               "prevision", "previsions", "预测", "预计"),
+    "estimativa": ("estimate", "estimates", "estimacion", "estimaciones", "estimation", "estimations", "估计", "估算", "预计"),
+}
 # Os verbos de posição cujos plurais esta regra usa. A lista não acompanha os verbos de posição
 # acrescentados depois (informar, concluir, dizer, declarar): verbo novo aqui faz a regra reprovar
 # mais, e regra nova que reprova passa antes pelo diagnóstico.
@@ -95,6 +123,19 @@ def plano(textos) -> str:
     return "".join(c for c in unicodedata.normalize("NFKD", junto) if not unicodedata.combining(c)).lower()
 
 
+def _termo_estrangeiro_no_plano(termo: str, plano_da_pauta: str) -> bool:
+    if any("\u3400" <= c <= "\u9fff" for c in termo):
+        return termo in plano_da_pauta
+    padrao = re.escape(termo).replace(r"\ ", r"\s+")
+    return re.search(rf"\b{padrao}\b", plano_da_pauta) is not None
+
+
 def grupo_na_pauta(grupo: str, plano_da_pauta: str) -> bool:
-    """Se os textos (já passados por `plano`) citam o grupo, por ele mesmo ou por uma palavra da mesma família."""
-    return re.search(rf"\b{GRUPOS[grupo]}", plano_da_pauta) is not None
+    """Se os textos (já passados por `plano`) citam o grupo, por ele mesmo ou por uma palavra da mesma família.
+
+    Aceita também termos equivalentes em inglês, espanhol, francês e chinês (ver `RADICAIS_ESTRANGEIROS`).
+    """
+    radical = GRUPOS[grupo]
+    if re.search(rf"\b{re.escape(radical)}", plano_da_pauta) is not None:
+        return True
+    return any(_termo_estrangeiro_no_plano(alt, plano_da_pauta) for alt in RADICAIS_ESTRANGEIROS.get(radical, ()))

@@ -234,7 +234,7 @@ def _normalizar_idioma(idioma: str) -> str:
     codigo = idioma.strip().replace("_", "-").lower()
     if codigo == "pt-pt":
         return "pt-PT"
-    if codigo in ("en", "fr", "zh") or codigo.startswith(("en-", "fr-", "zh-")):
+    if codigo in ("en", "es", "fr", "zh") or codigo.startswith(("en-", "es-", "fr-", "zh-")):
         return codigo.split("-", 1)[0]
     return "pt-BR"
 
@@ -883,6 +883,217 @@ def _numeros_fr(texto: str) -> list[Numero]:
     return _intervalos_fr(texto, achados)
 
 
+# ── Espanhol ──────────────────────────────────────────────────────────────────────────────
+
+_UNIDADES_ES = {
+    "un": 1, "uno": 1, "una": 1, "dos": 2, "tres": 3, "cuatro": 4, "cinco": 5, "seis": 6, "siete": 7, "ocho": 8,
+    "nueve": 9, "diez": 10, "once": 11, "doce": 12, "trece": 13, "catorce": 14, "quince": 15, "dieciseis": 16,
+    "diecisiete": 17, "dieciocho": 18, "diecinueve": 19, "veinte": 20, "veintiun": 21, "veintiuno": 21,
+    "veintiuna": 21, "veintidos": 22, "veintitres": 23, "veinticuatro": 24, "veinticinco": 25, "veintiseis": 26,
+    "veintisiete": 27, "veintiocho": 28, "veintinueve": 29,
+}
+_DEZENAS_ES = {"treinta": 30, "cuarenta": 40, "cincuenta": 50, "sesenta": 60, "setenta": 70, "ochenta": 80, "noventa": 90}
+_CENTENAS_ES = {"cien": 100, "ciento": 100} | {
+    radical + final: valor
+    for radical, valor in (("doscient", 200), ("trescient", 300), ("cuatrocient", 400), ("quinient", 500),
+                           ("seiscient", 600), ("setecient", 700), ("ochocient", 800), ("novecient", 900))
+    for final in ("os", "as")
+}
+_PARCELAS_ES = _UNIDADES_ES | _DEZENAS_ES | _CENTENAS_ES
+_ESCALAS_ES = {"mil": 10**3, "millon": 10**6, "millones": 10**6, "billon": 10**12, "billones": 10**12}
+_DEPOIS_DE_UN_ES = {"millon", "billon"}
+_SEPARADORES_ES = ("coma", "punto")
+_ABRE_INTERVALO_ES = re.compile(r"\b(?:entre(?:\s+(?:el|un|una))?|de(?:l)?)\s+(?:[$€£¥]\s*)?$")
+_MEIO_INTERVALO_ES = re.compile(r"\s+(?:y(?:\s+(?:el|un|una))?|a(?:l)?)\s+(?:[$€£¥]\s*)?")
+
+
+def _escala_em_es(lidos: list[Token], j: int, texto: str) -> tuple[int, int]:
+    if j >= len(lidos) or lidos[j].norm not in _ESCALAS_ES:
+        return 0, j
+    if lidos[j].norm == "mil" and j + 1 < len(lidos) and lidos[j + 1].norm == "millones" and junto(texto, lidos[j], lidos[j + 1]):
+        return 10**9, j + 2
+    return _ESCALAS_ES[lidos[j].norm], j + 1
+
+
+def _por_ciento_em_es(lidos: list[Token], k: int, texto: str) -> bool:
+    return (0 < k and k + 1 < len(lidos) and lidos[k].norm == "por" and lidos[k + 1].norm == "ciento"
+            and junto(texto, lidos[k - 1], lidos[k]) and junto(texto, lidos[k], lidos[k + 1]))
+
+
+def _y_medio_es(lidos: list[Token], j: int, texto: str, aceitar_media: bool = False) -> int:
+    formas = ("medio", "media") if aceitar_media else ("medio",)
+    if (0 < j and j + 1 < len(lidos) and lidos[j].norm == "y" and lidos[j + 1].norm in formas
+            and junto(texto, lidos[j - 1], lidos[j]) and junto(texto, lidos[j], lidos[j + 1])):
+        return j + 2
+    return 0
+
+
+def _antes_de_por_ciento_es(lidos: list[Token], j: int, texto: str) -> bool:
+    return _por_ciento_em_es(lidos, j, texto) or bool((depois := _y_medio_es(lidos, j, texto, True)) and _por_ciento_em_es(lidos, depois, texto))
+
+
+def _antes_de_decimal_es(lidos: list[Token], j: int, texto: str) -> bool:
+    if not (j + 1 < len(lidos) and lidos[j].norm in _SEPARADORES_ES and junto(texto, lidos[j], lidos[j + 1])):
+        return False
+    proximo = lidos[j + 1]
+    return proximo.texto.isdigit() or proximo.norm in _PARCELAS_ES
+
+
+def _decimal_falado_es(lidos: list[Token], j: int, texto: str) -> tuple[int, float | None]:
+    if not (0 < j and j + 1 < len(lidos) and lidos[j].norm in _SEPARADORES_ES
+            and junto(texto, lidos[j - 1], lidos[j]) and junto(texto, lidos[j], lidos[j + 1])):
+        return j, None
+    proximo = lidos[j + 1]
+    if proximo.numerico:
+        if not proximo.texto.isdigit():
+            return j, None
+        fim, casas = j + 2, proximo.texto
+    else:
+        if proximo.norm in ("un", "uno", "una"):
+            fim, parte = j + 2, 1.0
+        else:
+            fim, parte, escala_da_parte = _ler_por_extenso_es(lidos, j + 1, texto)
+            if (parte is not None and escala_da_parte > 1 and lidos[fim - 1].norm in _ESCALAS_ES
+                    and parte == int(parte / escala_da_parte) * escala_da_parte):
+                tamanho = 2 if escala_da_parte == 10**9 and lidos[fim - 1].norm == "millones" else 1
+                fim, parte = fim - tamanho, parte / escala_da_parte
+        if parte is None or parte != int(parte) or parte >= 1000:
+            return j, None
+        casas = str(int(parte))
+    return fim, int(casas) / 10 ** len(casas)
+
+
+def _ler_por_extenso_es(lidos: list[Token], i: int, texto: str) -> tuple[int, float | None, int]:
+    total = atual = 0
+    escala = 1
+    j = i
+    while j < len(lidos):
+        t = lidos[j]
+        if j > i and not junto(texto, lidos[j - 1], t):
+            break
+        if t.norm == "y" and j > i:
+            proxima = lidos[j + 1] if j + 1 < len(lidos) and junto(texto, t, lidos[j + 1]) else None
+            if atual == 0 and total > 0:
+                if proxima is None:
+                    break
+                fim_sub, valor_sub, escala_sub = _ler_por_extenso_es(lidos, j + 1, texto)
+                if (valor_sub is None or valor_sub >= escala or (escala >= 10**6 and valor_sub < 1000)
+                        or _antes_de_decimal_es(lidos, fim_sub, texto) or _por_ciento_em_es(lidos, fim_sub, texto)
+                        or _y_medio_es(lidos, fim_sub, texto, True)):
+                    break
+                total += int(valor_sub)
+                escala = escala_sub
+                j = fim_sub
+                break
+            parcela = _UNIDADES_ES.get(proxima.norm) if proxima else None
+            if parcela is None or not (atual % 10 == 0 and atual % 100 >= 30 and 1 <= parcela <= 9):
+                break
+            atual += parcela
+            j += 2
+        elif t.norm in _ESCALAS_ES and (j > i or t.norm == "mil"):
+            escala, j = _escala_em_es(lidos, j, texto)
+            total += (atual or 1) * escala
+            atual = 0
+        elif t.norm in _PARCELAS_ES:
+            parcela = _PARCELAS_ES[t.norm]
+            if j == i:
+                if t.norm in ("un", "uno", "una") and not (
+                        j + 1 < len(lidos) and junto(texto, t, lidos[j + 1])
+                        and (lidos[j + 1].norm in _DEPOIS_DE_UN_ES or _antes_de_decimal_es(lidos, j + 1, texto)
+                             or _antes_de_por_ciento_es(lidos, j + 1, texto))):
+                    break
+                if t.norm == "ciento" and i > 0 and lidos[i - 1].norm == "por":
+                    break
+                atual = parcela
+                j += 1
+            elif atual > 0 and atual % 100 == 0 and lidos[j - 1].norm != "cien" and parcela < 100:
+                if t.norm in ("un", "uno", "una") and lidos[j - 1].norm == "ciento":
+                    atual += parcela
+                    j += 1
+                elif t.norm not in ("un", "uno", "una"):
+                    atual += parcela
+                    j += 1
+                else:
+                    break
+            elif atual == 0 and total > 0:
+                if t.norm in ("un", "uno", "una"):
+                    break
+                if total >= 10**6:
+                    proximo = lidos[j + 1] if j + 1 < len(lidos) else None
+                    continua = proximo is not None and junto(texto, t, proximo) and (
+                        proximo.norm in _ESCALAS_ES and _escala_em_es(lidos, j + 1, texto)[0] < escala
+                    )
+                    if not continua:
+                        break
+                atual = parcela
+                j += 1
+            else:
+                break
+        else:
+            break
+    return (j, float(total + atual), 1 if atual else escala) if j > i else (i, None, 1)
+
+
+def _intervalos_es(texto: str, achados: list[Numero]) -> list[Numero]:
+    for i in range(len(achados) - 1):
+        a, b = achados[i], achados[i + 1]
+        if a.percentual or a.escala != 1 or a.valor < 1 or a.valor >= 1000:
+            continue
+        if not (b.percentual or b.escala >= 1000):
+            continue
+        if not (_ABRE_INTERVALO_ES.search(dobrar(texto[:a.inicio])) and _MEIO_INTERVALO_ES.fullmatch(dobrar(texto[a.fim:b.inicio]))):
+            continue
+        if b.percentual:
+            achados[i] = Numero(a.valor, True, a.trecho, a.inicio, a.fim, 1)
+        elif a.valor * b.escala <= b.valor:
+            achados[i] = Numero(round(a.valor * b.escala, 6), False, a.trecho, a.inicio, a.fim, b.escala)
+    return achados
+
+
+def _numeros_es(texto: str) -> list[Numero]:
+    lidos = tokens(texto)
+    achados: list[Numero] = []
+    i = 0
+    while i < len(lidos):
+        t = lidos[i]
+        if t.numerico:
+            j, valor, escala = i + 1, float(t.texto.replace(".", "").replace(",", ".")), 1
+            if j < len(lidos) and junto(texto, t, lidos[j]) and _escala_em_es(lidos, j, texto)[0]:
+                escala, j = _escala_em_es(lidos, j, texto)
+                valor *= escala
+        elif t.norm == "cero" and i + 1 < len(lidos) and junto(texto, t, lidos[i + 1]) and _antes_de_decimal_es(lidos, i + 1, texto):
+            j, valor, escala = i + 1, 0.0, 1
+        else:
+            j, lido, escala = _ler_por_extenso_es(lidos, i, texto)
+            if lido is None:
+                i += 1
+                continue
+            valor = lido
+        if escala >= 10**6 and (depois := _y_medio_es(lidos, j, texto)):
+            valor, j = valor + escala / 2, depois
+        elif escala == 1 and valor == int(valor) and (depois := _y_medio_es(lidos, j, texto, True)) and _por_ciento_em_es(lidos, depois, texto):
+            valor, j = valor + 0.5, depois
+        if valor == int(valor) and escala == 1:
+            j, decimal = _decimal_falado_es(lidos, j, texto)
+            if decimal is not None:
+                valor, escala = valor + decimal, 1
+                if j < len(lidos) and junto(texto, lidos[j - 1], lidos[j]) and _escala_em_es(lidos, j, texto)[0]:
+                    escala, j = _escala_em_es(lidos, j, texto)
+                    valor *= escala
+        fim, percentual = lidos[j - 1].fim, False
+        sinal = re.match(r"\s*%", texto[fim:])
+        if sinal:
+            fim, percentual = fim + sinal.end(), True
+        elif _por_ciento_em_es(lidos, j, texto):
+            fim, percentual, j = lidos[j + 1].fim, True, j + 2
+            if escala == 1 and valor == int(valor) and (depois := _y_medio_es(lidos, j, texto, True)) and not (
+                    depois < len(lidos) and lidos[depois].norm in _ESCALAS_ES and junto(texto, lidos[depois - 1], lidos[depois])):
+                valor, fim, j = valor + 0.5, lidos[depois - 1].fim, depois
+        achados.append(Numero(round(valor, 6), percentual, texto[t.inicio:fim], t.inicio, fim, escala))
+        i = j
+    return _intervalos_es(texto, achados)
+
+
 # ── Chinês ────────────────────────────────────────────────────────────────────────────────
 
 def _numeros_zh(texto: str) -> list[Numero]:
@@ -941,6 +1152,8 @@ def numeros(texto: str, idioma: str = "pt-BR") -> list[Numero]:
     - "en": ponto decimal e vírgula no milhar ("$1,200" vale 1200, "3.5%" e "2.2 percent" são percentuais),
       escalas por extenso ("4.18 billion", "20 million"), sufixos ("4bn", "3.68bn") e sufixos com moeda
       ("$5.5m", "$11.5m", "$3B").
+    - "es": vírgula decimal e ponto no milhar ("1.200 millones", "2,4 mil millones", "un billón" = 10**12,
+      "25 por ciento", "dos millones y medio", decimais falados e intervalos "entre el 10 y el 20%").
     - "fr": espaço no milhar ("250 000", "12 000"), vírgula decimal e escalas em francês ("mille", "million",
       "milliard", "billion", "M€", "Md€").
     - "zh": ponto decimal ("97.17", "4.12%"), vírgula no milhar e escalas em ideogramas ("9948万", "410 亿",
@@ -949,6 +1162,8 @@ def numeros(texto: str, idioma: str = "pt-BR") -> list[Numero]:
     codigo = _normalizar_idioma(idioma)
     if codigo == "en":
         return _numeros_en(texto)
+    if codigo == "es":
+        return _numeros_es(texto)
     if codigo == "fr":
         return _numeros_fr(texto)
     if codigo == "zh":

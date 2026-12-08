@@ -42,6 +42,16 @@ questão, a posição, os atores e os veículos que o relatam); e as RESSALVAS, 
 um grupo sem nome sustenta (economistas, especialistas), que não são lado nem ganham \
 analista. Tudo isso já vem decidido: não crie nem omita lado ou ressalva.
 
+## IDIOMA E TRADUÇÃO
+- Escreva TODO o episódio em português do Brasil natural (pt-BR), traduzindo fontes em outros idiomas e \
+adaptando pt-PT ("mil milhões" = bilhões, "bilião" = trilhão, "telemóvel" = celular, "autocarro" = ônibus, \
+"comboio" = trem, "ecrã" = tela, "utilizador" = usuário, "facto" = fato, "está a fazer" = está fazendo).
+- Converta escalas corretamente: em chinês, 万 = 10 mil (650 万 = 6,5 milhões), 亿 = 100 milhões \
+(320 亿 = 32 bilhões), 万亿 = 1 trilhão; em inglês, billion = bilhão; em francês, milliard = bilhão e \
+billion = trilhão; em espanhol, "mil millones" = bilhão e "billón" = trilhão.
+- O boletim é brasileiro: nunca trate país estrangeiro como "aqui no país" ou "território nacional"; \
+nomeie sempre o país. Escreva todos os nomes em alfabeto latino, sem ideogramas no texto nem no roteiro.
+
 ## PRODUTOS QUE VOCÊ ENTREGA (em um único JSON)
 
 ### titulo_reescrito
@@ -166,7 +176,9 @@ Acusação, crítica, opinião e previsão ficam sempre atribuídas a quem as fa
 veículo se mantém. Helena e os analistas não acrescentam avaliação, motivo, consequência ou argumento que \
 os textos não trazem, e Helena não monta escolhas que os textos não fazem.
 Não atribua nada a grupo que os textos não citam. Todo número e todo percentual vêm das fontes, com o \
-valor que elas trazem. Não crie lado que o bloco não traz."""
+valor que elas trazem. Não crie lado que o bloco não traz. Escreva sempre em português do Brasil natural \
+(pt-BR), adaptando vocabulário e escalas de Portugal ("mil milhões" = bilhões, "bilião" = trilhão) e \
+traduzindo fontes estrangeiras sem deixar ideogramas."""
 
 PROMPT_REVISOR = """Você é o editor-chefe de controle de qualidade dos boletins \
 TechDigest/PulsoBR. Receberá o ARTIGO-FONTE, uma lista de problemas detectados e o JSON \
@@ -231,6 +243,7 @@ contexto e precisão. Não invente informações.
 - Só quando a entrada disser que houve_divergencia é true, acrescente uma frase final a mais, \
 avisando que o episódio traz o debate. Do contrário, essa frase não aparece.
 - Não atribua nada a grupo que os textos não citam ("para os analistas", "especialistas dizem").
+- Escreva em português do Brasil natural (pt-BR), adaptando pt-PT e traduzindo fontes estrangeiras sem ideogramas.
 Responda EXCLUSIVAMENTE com JSON válido, sem qualquer texto ao redor:
 {"resumo_didatico": "<o resumo reescrito>"}"""
 
@@ -315,6 +328,9 @@ fica "": os trechos deles estão em "respostas_por_ator".
 veículo pode relatar mais de um lado, e todo veículo recebido aparece em pelo menos um lado. Escreva \
 o nome do veículo como foi recebido.
 - Use só o que está nos textos: não invente ator nem posição.
+- Os textos podem estar em outros idiomas (inglês, chinês, espanhol, francês ou pt-PT): escreva \
+"questao", "resposta", "posicao", "atores" (em alfabeto latino), "grupos" e "motivo" em português \
+do Brasil, mas copie "trecho" AO PÉ DA LETRA no idioma original do texto.
 
 ## FORMATO DE SAÍDA
 Responda EXCLUSIVAMENTE com JSON válido, sem qualquer texto ao redor, com as chaves nesta ordem:

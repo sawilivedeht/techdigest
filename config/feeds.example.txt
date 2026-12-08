@@ -74,5 +74,38 @@ auto | RR | g1 | pt-BR | https://g1.globo.com/rss/g1/rr/
 auto | SP | g1 | pt-BR | https://g1.globo.com/rss/g1/sp/
 auto | SE | g1 | pt-BR | https://g1.globo.com/rss/g1/se/
 auto | TO | g1 | pt-BR | https://g1.globo.com/rss/g1/to/
+# Fontes internacionais (inglês, chinês, espanhol e francês), tecnologia chinesa, política chinesa e esports
+tecnologia-chinesa |  | ifanr | zh | https://www.ifanr.com/feed
+politica-chinesa |  | Hong Kong Free Press | en | https://hongkongfp.com/feed/
+esports |  | Esports Insider | en | https://esportsinsider.com/feed
+tecnologia-chinesa |  | QbitAI | zh | https://www.qbitai.com/feed
+esports |  |  | pt-BR | https://news.google.com/rss/search?q=valorant+when:2d&hl=pt-BR&gl=BR&ceid=BR:pt-419
+tecnologia-chinesa |  | KrASIA | en | https://console.kr-asia.com/feed
+tecnologia-mundial |  | TechCrunch | en | https://techcrunch.com/feed/
+tecnologia-chinesa |  | GeekPark | zh | https://www.geekpark.net/rss
+tecnologia-chinesa |  | TMTPost | zh | https://www.tmtpost.com/rss.xml
+tecnologia-mundial |  | Xataka | es | https://www.xataka.com/index.xml
+tecnologia-chinesa |  | InfoQ | zh | https://www.infoq.cn/feed
+tecnologia-mundial |  | Next | fr | https://next.ink/feed/
+tecnologia-chinesa |  | ChinaTalk | en | https://www.chinatalk.media/feed
+tecnologia-mundial |  | The Next Web | en | https://thenextweb.com/feed
+tecnologia-mundial |  | Silicon Republic | en | https://www.siliconrepublic.com/feed
+tecnologia-mundial |  | Computer Weekly | en | https://www.computerweekly.com/rss/All-Computer-Weekly-content.xml
+tecnologia-mundial |  | IEEE Spectrum | en | https://spectrum.ieee.org/feeds/feed.rss
+politica-nacional |  | Agência Brasil | pt-BR | https://agenciabrasil.ebc.com.br/rss/politica/feed.xml
+auto |  | The Diplomat | en | https://thediplomat.com/feed/
+auto |  | Taipei Times | en | https://www.taipeitimes.com/xml/index.rss
+auto |  | RTHK | en | https://rthk9.rthk.hk/rthk/news/rss/e_expressnews_elocal.xml
+auto |  | Macau Daily Times | en | https://macaudailytimes.com.mo/feed
+auto |  | sspai | zh | https://sspai.com/feed
+auto |  | Rest of World | en | https://restofworld.org/feed/latest
+auto |  | The Verge | en | https://www.theverge.com/rss/index.xml
+auto |  | Wired | en | https://www.wired.com/feed/rss
+auto |  | ANSA | en | https://www.ansa.it/english/news/english_nr_rss.xml
+auto |  | ERR News | en | https://news.err.ee/rss
+auto |  | RTÉ News | en | https://www.rte.ie/feeds/rss/?index=/news/
+auto |  | Yle News | en | https://yle.fi/rss/news
+auto |  | Notes from Poland | en | https://notesfrompoland.com/feed/
+auto |  | Metrópoles | pt-BR | https://www.metropoles.com/feed
 # politica-regional: os feeds da sua região, com a UF na segunda coluna. Exemplo (troque pelo veículo e a URL reais):
 # politica-regional | SP | Jornal da Cidade | pt-BR | https://jornal-da-cidade.example/feed/

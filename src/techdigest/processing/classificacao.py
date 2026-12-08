@@ -50,6 +50,7 @@ PROMPT_CLASSIFICADOR = """Você é o editor de triagem dos boletins TechDigest e
 - "fora": tudo o que não se encaixa nas pastas acima — crime comum e operações policiais contra crime comum (homicídios, roubos, tráfico, violência doméstica, estelionato, prisões comuns), acidentes, incêndios, desastres naturais, previsão do tempo e clima, boletins epidemiológicos ou saúde rotineira sem decisão política, concursos, matrículas e vagas de emprego, programação cultural, religiosa ou de shows, esportes tradicionais (futebol, vôlei, olimpíadas), celebridades, vida ou saúde pessoal de figuras públicas, curiosidades, trânsito e conteúdo promocional.
 
 ## OBSERVAÇÕES
+- Os títulos e resumos podem vir em outros idiomas (inglês, espanhol, francês, chinês ou português de Portugal): classifique sempre pelo assunto real da notícia.
 - Quando houver "UF do feed", ela indica apenas o estado do portal regional de origem: a maioria dos itens desses feeds é "fora", e um item de lá também pode ser "politica-nacional" ou "politica-regional" de outra UF.
 - Em "politica-regional", preencha "uf" com a sigla da UF em maiúsculas (2 letras). Em todas as outras pastas e em "fora", deixe "uf" vazio ("").
 - Classifique TODOS os ids recebidos, sem pular nenhum.

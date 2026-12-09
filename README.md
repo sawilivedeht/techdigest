@@ -4,9 +4,11 @@ Pipeline em lote que coleta notícias de feeds RSS, escreve com um modelo de lin
 um podcast a várias vozes para cada notícia, sintetiza o áudio e entrega texto e áudio num chat do Telegram. Roda sem
 ninguém olhando: uma execução por dia, à mão ou por um timer do systemd.
 
-Dois boletins dividem cada execução: o **TechDigest** (tecnologia) e o **PulsoBR** (política brasileira). Os feeds são
-em português, do Brasil, de Portugal e de Macau. O código, os comentários, os logs e os prompts estão em português do
-Brasil.
+Dois boletins dividem cada execução: o **TechDigest** (tecnologia) e o **PulsoBR** (política), separados em oito
+pastas editoriais (`tecnologia-nacional`, `tecnologia-mundial`, `tecnologia-chinesa`, `politica-nacional`,
+`politica-regional`, `politica-mundial`, `politica-chinesa` e `esports`). Os feeds podem ser em português (Brasil,
+Portugal e Macau), inglês, chinês, espanhol ou francês, e todo episódio é escrito e traduzido/adaptado para português
+do Brasil natural. O código, os comentários, os logs e os prompts estão em português do Brasil.
 
 - O modelo roda localmente, no Ollama (padrão `gemma4:26b`), ou em qualquer endpoint compatível com a API da OpenAI.
 - A voz é do Edge-TTS, montada com o ffmpeg.
@@ -34,9 +36,11 @@ Licença: [GPL-3.0-or-later](LICENSE).
 No começo do lote, uma mensagem de cabeçalho (`📰 TechDigest — dd/mm/aaaa hh:mm`). Depois, para cada notícia, duas
 mensagens no chat:
 
-1. **O texto**, em HTML do Telegram:
+1. **O texto**, em HTML do Telegram (com a hashtag clicável da pasta no topo quando o item tem pasta e, com o
+   agrupamento ligado, um bloco `Também noticiaram:` quando há duplicatas ou excedentes):
 
    ```
+   #tecnologia_nacional
    📰 <título curto, sem sensacionalismo e sem percentuais>
 
    <resumo didático de 7 a 10 frases>
@@ -63,7 +67,7 @@ A notícia entregue é marcada como vista e não volta. A que não foi entregue 
 flowchart TD
     A["config/feeds.txt"] --> B["Coleta RSS<br/>idade máxima, intercalação dos feeds"]
     B --> C["Já entregue ou abandonada?<br/>(data/digest.db)"]
-    C -->|nova| D["Filtro: esporte, ofertas,<br/>sites de partido"]
+    C -->|nova| D["Classificação (feeds auto)<br/>e filtro: esporte, ofertas, pago, partido"]
     D --> E["Extração do texto<br/>(trafilatura; links do Google Notícias resolvidos)"]
     E -->|"≥ 1200 caracteres"| F["Análise de lados (LLM)<br/>a questão em disputa, os lados, as ressalvas"]
     F --> G["Recorte por relevância<br/>e orçamento de palavras"]
@@ -85,9 +89,12 @@ Em detalhe:
    primeiros da lista; é o "boletim duplo". Com os tetos por pasta (`MAX_POR_PASTA`, 20 em cada uma), a execução ainda
    vai em rodízio entre as pastas. Um feed que falha por erro de rede é tentado de novo em rodadas, com espera
    crescente. Se algum feed fica de fora, chega um aviso curto no Telegram; se ficam todos, a execução para.
-2. **Deduplicação e filtro** (`storage/dedup.py`, `processing/filtro.py`): o SQLite guarda o SHA-256 das URLs
-   entregues e a contagem de reprovações de cada item. O filtro tira esporte, ofertas e sites de partido pelo caminho
-   da URL, pela categoria do feed e por uma lista de domínios (`config/sites_de_partido.txt`), nunca pelo título.
+2. **Deduplicação, classificação e filtro** (`storage/dedup.py`, `processing/classificacao.py`, `processing/filtro.py`):
+   o SQLite guarda o SHA-256 das URLs (inclusive a URL canônica resolvida), a contagem de reprovações, as entregas do
+   dia por pasta e o cache da classificação. Com `CLASSIFICACAO_ATIVA=true`, itens de feeds `auto` são classificados
+   antes da extração em três camadas (pasta do feed, regras de URL/categoria e lotes no modelo); sem ela, feeds `auto`
+   ficam fora da coleta. O filtro tira conteúdo pago, esporte, ofertas e sites de partido pelo caminho da URL, pela
+   categoria do feed e por uma lista de domínios (`config/sites_de_partido.txt`), nunca pelo título.
 3. **Extração** (`processing/extractor.py`): o texto vem da página do veículo, pelo trafilatura. Um link do Google
    Notícias é resolvido antes para a URL do veículo, e o filtro roda de novo sobre ela. Um texto com menos de 1200
    caracteres é descartado, para que uma manchete sozinha nunca vire episódio.
@@ -107,8 +114,8 @@ Em detalhe:
    registro fica guardado por 30 dias.
 
 Uma notícia custa pelo menos duas chamadas ao modelo (análise de lados e geração) e no máximo oito, com as correções e
-as novas tentativas de JSON incompleto. Com o modelo local, uma execução de 20 notícias leva de uma hora a uma hora e
-meia.
+as novas tentativas de JSON incompleto. Com o modelo local, cada notícia leva cerca de 2,5 a 3 minutos (20 notícias em
+~1 hora; uma rodada cheia com várias pastas chega a 5 a 7 horas).
 
 ### Garantias que o código mantém
 
@@ -143,8 +150,8 @@ tudo em `ai/qa.py` (a idade e o tamanho do texto, no pipeline):
 | Título | sem percentuais nem proporções ("metade", "o dobro", "3 em cada 4", "maioria"); uma quantidade absoluta passa |
 | Lados | exatamente um analista por lado; com dois lados ou mais, cada analista apresenta o seu, citando um veículo daquele lado, com um verbo de posição e um ator que só aquele lado tem |
 | Ressalvas | cada ressalva aparece numa pergunta de Helena, atribuída a um veículo e a um grupo |
-| Atribuições | nada atribuído a um grupo sem nome ("especialistas afirmam") que os textos não citem |
-| Números | todo percentual e todo número a partir de 10, em algarismos ou por extenso, tem de estar nas fontes; um número arredondado precisa de "cerca de", "quase" ou "mais de" |
+| Atribuições | nada atribuído a um grupo sem nome ("especialistas afirmam") que os textos não citem (reconhece termos equivalentes em `en`, `es`, `fr` e `zh`) |
+| Números | todo percentual e todo número a partir de 10, em algarismos ou por extenso, tem de estar nas fontes (lê `pt-BR`, `pt-PT`, `en`, `es`, `fr` e `zh`); um número arredondado precisa de "cerca de", "quase" ou "mais de" |
 | Papéis e nomes | o papel de um analista não leva o nome de um ator, e os nomes dos analistas são os que o código dá (`ai/elenco.py`) |
 | Veículos | com duas fontes ou mais, todos os veículos aparecem nas fontes citadas |
 | Fontes | texto com pelo menos 1200 caracteres, publicado há no máximo 7 dias |
@@ -154,7 +161,8 @@ Outras regras são pedidas no prompt (`ai/prompt.py`) e não são conferidas por
 - quem diz o quê: acusação, opinião e previsão sempre atribuídas a quem as faz;
 - Helena só modera, sem tomar posição;
 - texto escrito para ser falado: sem markdown, URLs ou listas;
-- os veículos citados pelo nome.
+- os veículos citados pelo nome;
+- tradução e adaptação para português do Brasil natural (`pt-BR`), incluindo conversão de escalas (`pt-PT`, `en`, `es`, `fr`, `zh`), perspectiva brasileira e nomes em alfabeto latino (sem ideogramas).
 
 Uma regra nova que reprova passa antes por um diagnóstico sobre episódios já gravados e só depois entra no QA; uma que
 relaxa entra direto.
@@ -227,7 +235,9 @@ As principais:
 | `MAX_IDADE_DIAS` | `7` | idade máxima de uma notícia |
 | `MAX_RUNTIME_MIN` | `420` | depois disso, nenhuma notícia nova começa |
 | `MAX_REPROVACOES` | `2` | execuções reprovadas pelo QA até a notícia ser abandonada |
+| `CLASSIFICACAO_ATIVA` | `false` | classifica itens de feeds `auto` antes da extração (sem ela, feeds `auto` ficam fora da coleta) |
 | `AGRUPAMENTO_ATIVO` | `false` | agrupa as notícias da mesma história em pautas de várias fontes (ver [Estado](#estado-do-projeto)) |
+| `JA_NOTICIADO_ATIVO` | `false` | com o agrupamento ligado, descarta notícias do mesmo acontecimento já entregue nos últimos `JA_NOTICIADO_DIAS` (3) dias |
 | `DISPUTA_FONTE_UNICA` | `false` | com uma fonte só, a disputa encontrada pela análise de lados vale ou não |
 | `QA_*` | ver `config.py` | os limites de palavras e de frases do QA |
 
@@ -236,11 +246,13 @@ Detalhes que costumam pegar:
 - **Os feeds** ficam em `config/feeds.txt`, que é só seu e não é versionado: copie o
   [`config/feeds.example.txt`](config/feeds.example.txt) e ajuste. Uma linha por feed, na ordem da intercalação, com
   comentários em linhas que começam com `#`. A linha é só a URL ou `pasta | região | nome | idioma | url` (o cabeçalho do
-  arquivo lista as pastas; a região é a sigla da UF). O exemplo traz 60 feeds: 32 com pasta fixa (18 de tecnologia, 12
-  de política e 2 de e-sports) e 28 `auto` (os 25 G1 por UF, a BBC News Brasil, a DW Brasil e a busca "brasil" do
-  Google Notícias), que dependem da classificação. A pasta `politica-regional` vem vazia: ponha nela os veículos da
-  sua região, com a UF na segunda coluna. Uma linha inválida (colunas, pasta, UF ou URL) ou uma URL repetida param a
-  execução; sem o arquivo, a coleta para com um erro que diz o que copiar.
+  arquivo lista as pastas; a região é a sigla da UF). O exemplo traz 92 feeds em seis idiomas (`pt-BR`, `en`, `pt-PT`,
+  `zh`, `es` e `fr`): 50 com pasta fixa (32 de tecnologia — 15 nacional, 10 mundial e 7 chinesa —, 14 de política — 7
+  nacional, 4 mundial e 3 chinesa — e 4 de e-sports) e 42 `auto` (os 25 G1 por UF, BBC News Brasil, DW Brasil,
+  Metrópoles, a busca "brasil" do Google Notícias e 13 portais internacionais generalistas), que dependem da
+  classificação. A pasta `politica-regional` vem vazia: ponha nela os veículos da sua região, com a UF na segunda
+  coluna. Uma linha inválida (colunas, pasta, UF ou URL) ou uma URL repetida param a execução; sem o arquivo, a coleta
+  para com um erro que diz o que copiar.
 - **O `RSS_FEEDS`**, se estiver no `.env` ou no ambiente, vale no lugar do arquivo, mesmo vazio: um `RSS_FEEDS=` sem
   valor deixa a coleta sem nenhum feed.
 - **Para incluir um feed**, experimente-o antes numa simulação só com ele (`RSS_FEEDS=<url>` no ambiente; ver
@@ -358,8 +370,9 @@ entregue volta na execução seguinte.
 │   ├── collectors/rss.py         # coleta e intercalação dos feeds
 │   ├── processing/
 │   │   ├── extractor.py          # extração do texto (trafilatura, Google Notícias)
-│   │   ├── filtro.py             # esporte, ofertas e sites de partido
-│   │   └── agrupamento.py        # notícias da mesma história em pautas (desligado em produção)
+│   │   ├── classificacao.py      # classificação em 3 camadas dos feeds auto antes da extração
+│   │   ├── filtro.py             # conteúdo pago, esporte, ofertas e sites de partido
+│   │   └── agrupamento.py        # notícias da mesma história em pautas e "já noticiado"
 │   ├── ai/
 │   │   ├── summarizer.py         # geração, QA e a correção de cada episódio
 │   │   ├── llm.py                # providers: Ollama e compatível com OpenAI
@@ -380,7 +393,7 @@ entregue volta na execução seguinte.
 │   │   ├── telegram.py           # entrega no Telegram e aviso de parada
 │   │   ├── arquivo.py            # entrega em arquivos (simulação)
 │   │   └── email_smtp.py         # inacabado
-│   ├── storage/dedup.py          # notícias vistas e reprovações (SQLite)
+│   ├── storage/dedup.py          # vistas (URL e canônica), reprovações, entregas por pasta e cache de classificação (SQLite)
 │   ├── registro.py               # o registro de cada execução
 │   ├── simulacao.py              # o modo --simular
 │   ├── trava.py                  # a trava do modelo (flock)
@@ -396,12 +409,17 @@ as amostras do agrupamento e as simulações.
 
 ## Estado do projeto
 
-Em 04/12/2026:
+Em 08/12/2026:
 
-- **Em uso diário**, com o modelo local.
+- **Em uso diário**, com o modelo local e oito pastas editoriais (20 por pasta no padrão).
 - **O timer vem desligado:** instalar e ligar fica a critério de quem roda.
-- **O agrupamento** (`AGRUPAMENTO_ATIVO`) está pronto e desligado. Com ele, as notícias da mesma história viram uma
-  pauta de até três fontes, num episódio só, e o modelo confirma cada pauta. Ligá-lo ainda depende de medições.
+- **Fontes multilíngues:** o exemplo já traz feeds em `pt-BR`, `pt-PT`, `en`, `zh`, `es` e `fr`, com tradução/adaptação
+  para `pt-BR`, leitura de números e atribuições nos seis idiomas.
+- **A classificação dos feeds `auto`** (`CLASSIFICACAO_ATIVA`) vem desligada por padrão no código; ligue no `.env` para
+  habilitar os feeds `auto` (G1 por UF e portais generalistas).
+- **O agrupamento** (`AGRUPAMENTO_ATIVO`) e o **"já noticiado"** (`JA_NOTICIADO_ATIVO`) vêm desligados por padrão no
+  código. Com o agrupamento ligado, notícias da mesma história viram uma pauta de até três fontes num episódio só,
+  confirmada pelo modelo.
 - **A disputa na fonte única** (`DISPUTA_FONTE_UNICA`) está desligada. Uma notícia de uma fonte só vira episódio sem
   lados, com um analista, mesmo quando a análise encontra uma disputa; a análise continua no registro, para medição.
 - **A entrega por e-mail** (`delivery/email_smtp.py`) nunca foi terminada. Só existem o canal `telegram` e o canal
@@ -411,7 +429,9 @@ Lacunas conhecidas, que o QA não pega:
 
 - um argumento atribuído a um ator sem estar nos textos;
 - um número que está na fonte, mas ligado à coisa errada;
-- um veículo citado numa frase que não traz o que a frase diz (só um diagnóstico mede isso).
+- um veículo citado numa frase que não traz o que a frase diz (só um diagnóstico mede isso);
+- em pautas com disputa envolvendo várias fontes em idioma estrangeiro, a conferência de evidências (`ai/lados.py`)
+  ainda exige verbos e marcadores em português no trecho literal.
 
 ## Licença
 
